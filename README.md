@@ -8,16 +8,15 @@ Chilling in Greater Noida, Uttar Pradesh. The monitor scrolls what I'm shipping;
 
 [GitHub](https://github.com/JellyFishJuggler) · [LinkedIn](https://www.linkedin.com/in/srijang/) · [Portfolio](https://srijanworks.framer.website/)
 
-<img src="assets/about.svg" alt="About Srijan Anand Gupta: ML and backend engineer, UI/UX designer. 373 commits, 4 pull requests, 3 stars, 13 day best streak" width="100%"/>
+<img src="assets/about.svg" alt="About Srijan Anand Gupta: ML and backend engineer, UI/UX designer, with live GitHub stats" width="100%"/>
 
-<br/>
+<img src="assets/projects-header.svg" alt="Projects" width="100%"/>
 
-<img src="assets/projects.svg" alt="Projects: RepoReader, age_estimator, AQUIS, ApplyIQ" width="100%"/>
-
-[RepoReader](https://github.com/JellyFishJuggler/RepoReader) · [age_estimator](https://github.com/JellyFishJuggler/age_estimator) · [AQUIS](https://github.com/JellyFishJuggler/AQUIS) · [ApplyIQ](https://github.com/JellyFishJuggler/ApplyIQ)
-
-<br/>
-
-<img src="assets/activity.svg" alt="GitHub activity: current streak 1 day, best streak 13 days, 422 contributions this year" width="100%"/>
-
-<sub>Pixel README · hand-built SVG animations</sub>
+<p align="center">
+  <a href="https://github.com/JellyFishJuggler/RepoReader"><img src="assets/project-0.svg" alt="RepoReader" width="49%"/></a>
+  <a href="https://github.com/JellyFishJuggler/age_estimator"><img src="assets/project-1.svg" alt="age_estimator" width="49%"/></a>
+</p>
+<p align="center">
+  <a href="https://github.com/JellyFishJuggler/AQUIS"><img src="assets/project-2.svg" alt="AQUIS" width="49%"/></a>
+  <a href="https://github.com/JellyFishJuggler/ApplyIQ"><img src="assets/project-3.svg" alt="ApplyIQ" width="49%"/></a>
+</p>

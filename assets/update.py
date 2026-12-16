@@ -72,7 +72,8 @@ def write(name, s):
 
 os.makedirs(OUT, exist_ok=True)
 USER = 'JellyFishJuggler'
-ST = dict(commits=373, prs=4, stars=3, followers=4, repos=32, data=None)
+PROJECT_REPOS = ['RepoReader', 'age_estimator', 'AQUIS', 'ApplyIQ']
+ST = dict(commits=373, prs=4, stars=3, followers=4, repos=32, data=None, repo_stars={})
 
 def _get(url, token=None, body=None):
     h = {'User-Agent': 'pixel-readme'}
@@ -85,7 +86,7 @@ def load_live():
     data = {}
     if token:
         try:
-            q = ('query($u:String!){user(login:$u){followers{totalCount} repositories(ownerAffiliations:OWNER,privacy:PUBLIC,first:100){totalCount nodes{stargazerCount}} '
+            q = ('query($u:String!){user(login:$u){followers{totalCount} repositories(ownerAffiliations:OWNER,privacy:PUBLIC,first:100){totalCount nodes{name stargazerCount}} '
                  'contributionsCollection{totalCommitContributions totalPullRequestContributions contributionCalendar{weeks{contributionDays{date contributionCount contributionLevel}}}}}}')
             r = json.loads(_get('https://api.github.com/graphql', token, json.dumps({'query': q, 'variables': {'u': USER}}).encode()))['data']['user']
             lv = {'NONE': 0, 'FIRST_QUARTILE': 1, 'SECOND_QUARTILE': 2, 'THIRD_QUARTILE': 3, 'FOURTH_QUARTILE': 4}
@@ -94,7 +95,8 @@ def load_live():
                 for d in w['contributionDays']:
                     data[d['date']] = (lv[d['contributionLevel']], d['contributionCount'])
             ST.update(commits=cc['totalCommitContributions'], prs=cc['totalPullRequestContributions'], followers=r['followers']['totalCount'],
-                      repos=r['repositories']['totalCount'], stars=sum(n['stargazerCount'] for n in r['repositories']['nodes']))
+                      repos=r['repositories']['totalCount'], stars=sum(n['stargazerCount'] for n in r['repositories']['nodes']),
+                      repo_stars={n['name']: n['stargazerCount'] for n in r['repositories']['nodes']})
         except Exception as e:
             print('graphql failed, falling back to scrape:', e); data = {}
     if not data:
@@ -103,6 +105,14 @@ def load_live():
         for d, i, l in re.findall(r'<td[^>]*data-date="([^"]+)"[^>]*id="(contribution-day-component-\d+-\d+)"[^>]*data-level="(\d)"[^>]*>', h):
             m = re.match(r'(\d+) contribution', tips.get(i, ''))
             data[d] = (int(l), int(m.group(1)) if m else 0)
+    # per-repo stars: fall back to scraping the repo page if GraphQL didn't give them
+    for rp in PROJECT_REPOS:
+        if rp not in ST['repo_stars']:
+            try:
+                m = re.search(r'"stargazerCount":(\d+)', _get(f'https://github.com/{USER}/{rp}'))
+                ST['repo_stars'][rp] = int(m.group(1)) if m else 0
+            except Exception as e:
+                print('star scrape failed for', rp, e); ST['repo_stars'][rp] = 0
     ST['data'] = data
     ds = sorted(data)
     best = run = 0
@@ -278,69 +288,51 @@ def identicon(name, color, bg):
                 cells.append((r, c))
     return cells
 
-def projects():
-    W = 880
-    cw, ch, gap = 432, 170, 16
-    projs = [('RepoReader', ['RAG tool that answers questions about', 'any GitHub repo, with source attribution.'], 'Python', '#3b82c4', '#1b3552'),
-             ('age_estimator', ['Real-time webcam age prediction with a', 'fine-tuned ResNet18 and FastAPI.'], 'Python', '#3b82c4', '#1b3552'),
-             ('AQUIS', ['Full-stack, data-driven UX project and', 'published research paper.'], 'HTML', '#e8532b', '#4a2115'),
-             ('ApplyIQ', ['Work in progress.'], 'Python', '#3b82c4', '#1b3552')]
-    top = 64
-    H = top + 2 * ch + gap
-    s = [open2(W, H, 'Projects: RepoReader, age_estimator, AQUIS, ApplyIQ')]
+PROJECTS = [
+    ('RepoReader', ['RAG tool that answers questions about', 'any GitHub repo, with source attribution.'], 'Python', '#3b82c4', '#1b3552'),
+    ('age_estimator', ['Real-time webcam age prediction with a', 'fine-tuned ResNet18 and FastAPI.'], 'Python', '#3b82c4', '#1b3552'),
+    ('AQUIS', ['Full-stack, data-driven UX project and', 'published research paper.'], 'HTML', '#e8532b', '#4a2115'),
+    ('ApplyIQ', ['Work in progress.'], 'Python', '#3b82c4', '#1b3552'),
+]
+
+def projects_header():
+    W, H = 880, 50
+    s = [open2(W, H, 'Projects')]
     s.append(crisp(tpath('> PROJECTS', 6, 8, 5, GREEN)))
     x0 = tw('> PROJECTS', 5) + 36
     s.append(f'<line x1="{x0}" y1="26" x2="{W}" y2="26" stroke="#2f3b4d" stroke-dasharray="6 5"/>')
-    random.seed(3)
-    for i, (name, desc, lang, col, bg) in enumerate(projs):
-        x, y = (i % 2) * (cw + gap), top + (i // 2) * (ch + gap)
-        s.append(panel(x, y, cw, ch))
-        s.append(f'<rect x="{x+16}" y="{y+32}" width="104" height="104" rx="10" fill="{bg}"/>')
-        g = []
-        cells = identicon(name, col, bg)
-        for (r, c) in cells:
-            g.append(f'M{x+16+10+c*12} {y+32+10+r*12}h12v12h-12z')
-        s.append(f'<g shape-rendering="crispEdges"><path fill="{col}" d="{"".join(g)}"/>')
-        for (r, c) in random.sample(cells, 2):
-            s.append(f'<rect x="{x+26+c*12}" y="{y+42+r*12}" width="12" height="12" fill="{bg}"><animate attributeName="opacity" values="0;0;1;0" dur="{random.choice([2.4,3.1,3.7])}s" repeatCount="indefinite"/></rect>')
-        s.append('</g>')
-        s.append(f'<text x="{x+140}" y="{y+46}" font-family="{MONO}" font-weight="700" font-size="16" fill="#f0f6fc">{name}</text>')
-        for k, ln in enumerate(desc):
-            s.append(f'<text x="{x+140}" y="{y+76+k*20}" font-family="{SANS}" font-size="13" fill="#8b949e">{ln}</text>')
-        s.append(f'<text x="{x+140}" y="{y+148}" font-family="{MONO}" font-size="15" fill="{GREEN}">★ 0</text>')
-        s.append(f'<rect x="{int(x+cw-16-len(lang)*7.9-18)}" y="{y+137}" width="10" height="10" fill="{col}"/><text x="{x+cw-16}" y="{y+148}" text-anchor="end" font-family="{MONO}" font-size="13" fill="#8b949e">{lang}</text>')
     s.append('</svg>')
-    write2('projects.svg', ''.join(s))
+    write2('projects-header.svg', ''.join(s))
 
-# ================================================================ ACTIVITY
-def activity():
-    data = ST['data']
-    ds = sorted(data)
-    W, H = 880, 280
-    cols, pitch, cell = 26, 20, 16
-    last = datetime.date.fromisoformat(ds[-1])
-    lastcol_row = (last.weekday() + 1) % 7
-    first = last - datetime.timedelta(days=lastcol_row + 7 * (cols - 1))
-    colors = ['#1c2230', '#0e5a2c', '#157a3a', '#27a34a', '#3ddc5f']
-    s = [open2(W, H, 'GitHub contribution activity over the last 26 weeks')]
-    s.append(panel(0, 0, W, H))
-    s.append(crisp(tpath('> ACTIVITY', 36, 30, 3, GREEN)))
-    s.append('<g shape-rendering="crispEdges">')
-    for c in range(cols):
-        for r in range(7):
-            d = first + datetime.timedelta(days=c * 7 + r)
-            if d > last:
-                continue
-            lvl = data.get(d.isoformat(), (0, 0))[0]
-            s.append(f'<rect x="{36+c*pitch}" y="{80+r*pitch}" width="{cell}" height="{cell}" fill="{colors[lvl]}"><animate attributeName="opacity" values="1;0.5;1" dur="3.4s" begin="{c*0.09:.2f}s" repeatCount="indefinite"/></rect>')
+def project_card(i):
+    name, desc, lang, col, bg = PROJECTS[i]
+    cw, ch = 432, 170
+    stars = ST['repo_stars'].get(name, 0)
+    random.seed(3 + i)
+    s = [open2(cw, ch, f'{name}: {" ".join(desc)} {lang}, {stars} stars')]
+    s.append(panel(0, 0, cw, ch))
+    s.append(f'<rect x="16" y="32" width="104" height="104" rx="10" fill="{bg}"/>')
+    cells = identicon(name, col, bg)
+    g = [f'M{26+c*12} {42+r*12}h12v12h-12z' for (r, c) in cells]
+    s.append(f'<g shape-rendering="crispEdges"><path fill="{col}" d="{"".join(g)}"/>')
+    for (r, c) in random.sample(cells, 2):
+        s.append(f'<rect x="{26+c*12}" y="{42+r*12}" width="12" height="12" fill="{bg}"><animate attributeName="opacity" values="0;0;1;0" dur="{random.choice([2.4,3.1,3.7])}s" repeatCount="indefinite"/></rect>')
     s.append('</g>')
-    tot = sum(v[1] for v in data.values())
-    for i, (l, v) in enumerate([('CURRENT STREAK', f"{ST['cur']} day" + ('' if ST['cur'] == 1 else 's')), ('BEST STREAK', f"{ST['best']} days"), ('THIS YEAR', str(tot))]):
-        y = 88 + i * 60
-        s.append(f'<text x="620" y="{y}" font-family="{MONO}" font-size="12" letter-spacing="1" fill="#8b949e">{l}</text>')
-        s.append(f'<text x="620" y="{y+28}" font-family="{SANS}" font-weight="700" font-size="26" fill="#f0f6fc">{v}</text>')
+    s.append(f'<text x="140" y="46" font-family="{MONO}" font-weight="700" font-size="16" fill="#f0f6fc">{name}</text>')
+    for k, ln in enumerate(desc):
+        s.append(f'<text x="140" y="{76+k*20}" font-family="{SANS}" font-size="13" fill="#8b949e">{ln}</text>')
+    s.append(f'<text x="140" y="148" font-family="{MONO}" font-size="15" fill="{GREEN}">★ {stars}</text>')
+    s.append(f'<rect x="{int(cw-16-len(lang)*7.9-18)}" y="137" width="10" height="10" fill="{col}"/>'
+             f'<text x="{cw-16}" y="148" text-anchor="end" font-family="{MONO}" font-size="13" fill="#8b949e">{lang}</text>')
     s.append('</svg>')
-    write2('activity.svg', ''.join(s))
+    write2(f'project-{i}.svg', ''.join(s))
 
-scene(); about(); projects(); activity()
+def projects():
+    projects_header()
+    for i in range(len(PROJECTS)):
+        project_card(i)
+
+scene(); about(); projects()
 print(sorted(os.listdir(OUT)))
+for _old in ('projects.svg', 'activity.svg'):
+    if os.path.exists(OUT + _old): os.remove(OUT + _old)
