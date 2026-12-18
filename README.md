@@ -6,8 +6,7 @@
 
 Chilling in Greater Noida, Uttar Pradesh. The monitor scrolls what I'm shipping; the shelf holds a book for each language I write.
 
-[GitHub](https://github.com/JellyFishJuggler) · [LinkedIn](https://www.linkedin.com/in/srijang/) · [Portfolio](https://srijanworks.framer.website/)
-
+[GitHub](https://github.com/JellyFishJuggler) · [LinkedIn](https://www.linkedin.com/in/srijang/)
 <img src="assets/about.svg" alt="About Srijan Anand Gupta: ML and backend engineer, UI/UX designer, with live GitHub stats" width="100%"/>
 
 <img src="assets/projects-header.svg" alt="Projects" width="100%"/>
